@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Groundwater Quest: Escape the Dry Well!</title>
+  <style>
+    :root {
+      --radius: 14px;
+    }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+      line-height: 1.5;
+      margin: 0;
+      background: #f7f7fb;
+      color: #1f2937;
+    }
+    header {
+      background: #0ea5e9;
+      color: white;
+      padding: 22px 16px;
+      text-align: center;
+    }
+    main {
+      max-width: 860px;
+      margin: 24px auto;
+      padding: 0 16px 40px;
+    }
+    .card {
+      background: white;
+      border-radius: var(--radius);
+      box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+      padding: 18px;
+      margin: 16px 0;
+    }
+    .muted { color: #6b7280; }
+    .question {
+      border: 1px solid #e5e7eb;
+      border-radius: var(--radius);
+      padding: 16px;
+      margin: 14px 0;
+    }
+    .q-title {
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .controls {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+      margin-top: 10px;
+    }
+    input[type="text"] {
+      width: 100%;
+      max-width: 520px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 16px;
+    }
+    button {
+      border: none;
+      background: #0ea5e9;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button.secondary {
+      background: #e5e7eb;
+      color: #111827;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: default;
+    }
+    .feedback {
+      margin-top: 10px;
+      font-weight: 600;
+    }
+    .ok { color: #059669; }       /* green */
+    .no { color: #dc2626; }       /* red */
+    .progress-wrap {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: center;
+      gap: 12px;
+    }
+    .ladder {
+      height: 16px;
+      background: #e5e7eb;
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .ladder > div {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #22c55e, #10b981);
+      transition: width 300ms ease;
+    }
+    details {
+      margin-top: 8px;
+    }
+    .tf-group {
+      display: flex;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .source-list a { color: #0ea5e9; }
+    footer {
+      text-align: center;
+      color: #6b7280;
+      font-size: 13px;
+      padding-top: 16px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>💧 Groundwater Quest: Escape the Dry Well!</h1>
+    <p class="muted">Answer correctly to climb the ladder and escape. Each correct answer = 1 rung!</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="progress-wrap" role="status" aria-live="polite">
+        <div>
+          <div id="ladderLabel"><strong>Progress:</strong> <span id="progressCount">0</span>/<span id="totalCount">0</span> rungs</div>
+          <div class="ladder" aria-hidden="true" aria-label="Progress ladder">
+            <div id="ladderFill"></div>
+          </div>
+        </div>
+        <div class="controls">
+          <button id="shuffleBtn" class="secondary" type="button">Shuffle Questions</button>
+          <button id="resetBtn" class="secondary" type="button">Reset</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="quiz"></section>
+
+    <section class="card">
+      <h2>Sources</h2>
+      <p class="muted">This activity reviews content from the USGS Water Science School:</p>
+      <ul class="source-list">
+        <li><a href="https://www.usgs.gov/water-science-school/science/groundwater-what-groundwater" target="_blank" rel="noopener">Groundwater: What is groundwater?</a></li>
+        <li><a href="https://www.usgs.gov/water-science-school/science/aquifers-and-groundwater" target="_blank" rel="noopener">Aquifers and groundwater</a></li>
+        <li><a href="https://www.usgs.gov/water-science-school/science/groundwater-decline-and-depletion" target="_blank" rel="noopener">Groundwater decline and depletion</a></li>
+        <li><a href="https://www.usgs.gov/water-science-school/science/groundwater-use-united-states" target="_blank" rel="noopener">Groundwater use in the United States</a></li>
+      </ul>
+      <details>
+        <summary>Instructor note: grading</summary>
+        <p>This activity is self-checking for learning. If you need a grade, have students take a screenshot of their final “You escaped!” message or ask them to type a brief reflection on one new thing they learned.</p>
+      </details>
+    </section>
+
+    <footer>
+      <p>© Groundwater Quest — single-file HTML for LMS use</p>
+    </footer>
+  </main>
+
+<script>
+// --- Data ---
+const QUESTIONS = [
+  // Groundwater Basics
+  {
+    id: 1,
+    type: "tf",
+    prompt: "Groundwater exists in large underground rivers and lakes.",
+    answer: "false",
+    accepts: ["false", "f"]
+  },
+  {
+    id: 2,
+    type: "text",
+    prompt: "What is the top of the groundwater zone where saturation begins called?",
+    answer: "water table",
+    accepts: ["water table"]
+  },
+  {
+    id: 3,
+    type: "tf",
+    prompt: "Groundwater comes mainly from precipitation that soaks into the ground.",
+    answer: "true",
+    accepts: ["true", "t", "yes"]
+  },
+  // Aquifers
+  {
+    id: 4,
+    type: "text",
+    prompt: "A rock formation that stores and transmits groundwater is called a(n) _____.",
+    answer: "aquifer",
+    accepts: ["aquifer"]
+  },
+  {
+    id: 5,
+    type: "text",
+    prompt: "Which type of aquifer has water trapped between layers of impermeable rock?",
+    answer: "confined aquifer",
+    accepts: ["confined aquifer", "confined"]
+  },
+  {
+    id: 6,
+    type: "text",
+    prompt: "What is the process of replenishing aquifers called?",
+    answer: "recharge",
+    accepts: ["recharge", "groundwater recharge", "aquifer recharge"]
+  },
+  // Decline & Depletion
+  {
+    id: 7,
+    type: "text",
+    prompt: "Name one major consequence of excessive groundwater pumping.",
+    answer: "Examples include: land subsidence, wells drying up, reduced streamflow/lake levels, saltwater intrusion.",
+    accepts: [
+      "subsidence",
+      "land subsidence",
+      "well dries",
+      "wells drying up",
+      "dry wells",
+      "reduced streamflow",
+      "reduced stream flow",
+      "reduced lake levels",
+      "stream dries",
+      "saltwater intrusion",
+      "saline intrusion",
+      "seawater intrusion"
+    ]
+  },
+  {
+    id: 8,
+    type: "tf",
+    prompt: "Groundwater pumping can cause surface water (streams, wetlands) to dry out.",
+    answer: "true",
+    accepts: ["true","t","yes"]
+  },
+  {
+    id: 9,
+    type: "text",
+    prompt: "Name one U.S. aquifer that has experienced significant depletion.",
+    answer: "High Plains (Ogallala) Aquifer.",
+    accepts: ["high plains", "ogallala", "high plains aquifer", "ogallala aquifer"]
+  },
+  {
+    id: 10,
+    type: "text",
+    prompt: "What is land subsidence?",
+    answer: "The sinking of land due to groundwater removal.",
+    accepts: ["sinking of land", "land sinking", "ground sinking", "land sinks", "subsidence"]
+  },
+  // Use in the U.S.
+  {
+    id: 11,
+    type: "text",
+    prompt: "What is the largest use of groundwater in the United States?",
+    answer: "Irrigation for agriculture.",
+    accepts: ["irrigation", "agriculture", "agricultural irrigation"]
+  },
+  {
+    id: 12,
+    type: "text",
+    prompt: "Which sector uses more groundwater: public supply or irrigation?",
+    answer: "Irrigation.",
+    accepts: ["irrigation"]
+  },
+  {
+    id: 13,
+    type: "text",
+    prompt: "About what fraction of the U.S. population relies on groundwater for drinking water?",
+    answer: "About one third (~33%).",
+    accepts: ["1/3", "one third", "one-third", "about a third", "33%", "approximately 33", "around 33"]
+  },
+  {
+    id: 14,
+    type: "tf",
+    prompt: "Groundwater use is evenly distributed across the U.S.",
+    answer: "false",
+    accepts: ["false","f","no"]
+  },
+  {
+    id: 15,
+    type: "text",
+    prompt: "Give one example of how groundwater use connects to daily life.",
+    answer: "Examples include: drinking water, crop irrigation, industry, livestock.",
+    accepts: ["drinking water", "irrigation", "industry", "livestock", "household", "domestic", "tap water"]
+  }
+];
+
+// --- State ---
+let correctCount = 0;
+let attempted = new Set();
+let order = [...QUESTIONS.map((q, i) => i)]; // indices
+
+// --- Utilities ---
+function $(sel, parent=document){ return parent.querySelector(sel); }
+function create(tag, attrs={}) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") el.className = v;
+    else if (k === "text") el.textContent = v;
+    else el.setAttribute(k, v);
+  }
+  return el;
+}
+function normalize(s) { return (s || "").toLowerCase().trim(); }
+function includesAny(answer, accepts) {
+  const a = normalize(answer);
+  return accepts.some(acc => a.includes(acc));
+}
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// --- Rendering ---
+function renderQuiz() {
+  const container = $("#quiz");
+  container.innerHTML = "";
+  $("#totalCount").textContent = QUESTIONS.length.toString();
+  updateProgress();
+
+  order.forEach(idx => {
+    const q = QUESTIONS[idx];
+    const wrap = create("div", { class: "question", id: `q-${q.id}` });
+
+    const title = create("div", { class: "q-title", text: `Q${q.id}. ${q.prompt}` });
+    wrap.appendChild(title);
+
+    let inputEl;
+    if (q.type === "tf") {
+      const tf = create("div", { class: "tf-group", role: "group", "aria-label": "True or False" });
+      const btnT = create("button", { type: "button" });
+      btnT.textContent = "True";
+      const btnF = create("button", { type: "button" });
+      btnF.textContent = "False";
+      btnT.addEventListener("click", () => checkAnswer(q, "true", wrap, btnT));
+      btnF.addEventListener("click", () => checkAnswer(q, "false", wrap, btnF));
+      tf.append(btnT, btnF);
+      inputEl = tf;
+      wrap.appendChild(tf);
+    } else {
+      const inp = create("input", { type: "text", placeholder: "Type your answer", "aria-label": "Answer" });
+      const submit = create("button", { type: "button" });
+      submit.textContent = "Submit";
+      submit.addEventListener("click", () => checkAnswer(q, inp.value, wrap, submit));
+      const controls = create("div", { class: "controls" });
+      controls.append(inp, submit);
+      inputEl = inp;
+      wrap.appendChild(controls);
+    }
+
+    const fb = create("div", { class: "feedback", id: `fb-${q.id}` });
+    wrap.appendChild(fb);
+
+    container.appendChild(wrap);
+  });
+}
+
+function checkAnswer(q, userAns, wrap, triggerEl) {
+  if (attempted.has(q.id)) return; // lock after answered
+  const fb = $(`#fb-${q.id}`);
+  const ok = includesAny(userAns, q.accepts);
+
+  if (ok) {
+    fb.innerHTML = `✅ <span class="ok">Correct!</span> You climbed one rung!`;
+    correctCount++;
+    wrap.style.borderColor = "#a7f3d0"; // light green
+  } else {
+    fb.innerHTML = `❌ <span class="no">Not quite.</span> Correct answer: <em>${q.answer}</em>`;
+    wrap.style.borderColor = "#fecaca"; // light red
+  }
+
+  attempted.add(q.id);
+  // Disable inputs
+  const buttons = wrap.querySelectorAll("button");
+  buttons.forEach(b => b.disabled = true);
+  const input = wrap.querySelector('input[type="text"]');
+  if (input) input.disabled = true;
+
+  updateProgress();
+}
+
+function updateProgress() {
+  $("#progressCount").textContent = correctCount.toString();
+  const pct = (correctCount / QUESTIONS.length) * 100;
+  $("#ladderFill").style.width = pct + "%";
+
+  if (attempted.size === QUESTIONS.length) {
+    const final = create("div", { class: "card" });
+    if (correctCount === QUESTIONS.length) {
+      final.innerHTML = `<h2>🎉 You escaped the dry well!</h2><p>Perfect score: ${correctCount}/${QUESTIONS.length}.</p>`;
+    } else {
+      final.innerHTML = `<h2>🏁 Finished!</h2><p>You climbed <strong>${correctCount}</strong> rungs out of <strong>${QUESTIONS.length}</strong>. Review the items marked in red and try again!</p>`;
+    }
+    if (!document.getElementById("final-card")) {
+      final.id = "final-card";
+      $("#quiz").appendChild(final);
+      final.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+  }
+}
+
+function resetQuiz() {
+  correctCount = 0;
+  attempted = new Set();
+  renderQuiz();
+}
+
+function shuffleQuestions() {
+  shuffle(order);
+  resetQuiz();
+}
+
+// --- Init ---
+document.addEventListener("DOMContentLoaded", () => {
+  renderQuiz();
+  $("#shuffleBtn").addEventListener("click", shuffleQuestions);
+  $("#resetBtn").addEventListener("click", resetQuiz);
+});
+</script>
+</body>
+</html>
